@@ -1,0 +1,13 @@
+# środowisko
+.venv/
+__pycache__/
+*.pyc
+
+# wyniki obliczeń
+results/
+*.npz
+*.lock
+*.zip
+
+# artefakty Windows (kopiowanie z /mnt/c)
+*:Zone.Identifier
