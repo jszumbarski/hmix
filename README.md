@@ -118,7 +118,7 @@ run_all.sh              the stages
 
 ## Data
 
-The `results/` directory is not part of the repository. The complete results (about N GB) are
+The `results/` directory is not part of the repository. The complete results (about 130 MB) are
 archived at Zenodo: DOI to be added.
 
 ## Licence
