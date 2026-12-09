@@ -119,12 +119,14 @@ run_all.sh              the stages
 ## Data
 
 The `results/` directory is not part of the repository. The complete results (about 130 MB) are
-archived at Zenodo: DOI to be added.
+attached to the GitHub release `v1.0` as `hmix-results.tar.gz`; unpack it in the repository root
+(`tar xzf hmix-results.tar.gz`). An archived version with a DOI will be added upon acceptance of
+the article.
 
 ## Licence
 
 The code is released under the BSD 3-Clause License (see `LICENSE`). If you use it, please cite
-the article above. The archived results at Zenodo are released under CC BY 4.0.
+the article above. The results archive is released under CC BY 4.0.
 
 ## Acknowledgement of AI assistance
 
