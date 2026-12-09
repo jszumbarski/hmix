@@ -123,7 +123,8 @@ archived at Zenodo: DOI to be added.
 
 ## Licence
 
-To be added.
+The code is released under the BSD 3-Clause License (see `LICENSE`). If you use it, please cite
+the article above. The archived results at Zenodo are released under CC BY 4.0.
 
 ## Acknowledgement of AI assistance
 
