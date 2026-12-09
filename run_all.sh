@@ -90,7 +90,7 @@ case "$1" in
         --n "$N_SCAN" $SCAN --n-data 18 --noise 0,0.01 --maxiter "$MAXIT_SCAN" --workers "$W" --resume
     ;;
 7)  # robustness wszystkich strategii
-    $PY scripts/robustness.py --pattern "*_n${N_SCAN}_*" --mc 10 --out "robustness_n${N_SCAN}"
+    $PY scripts/robustness.py --pattern "*_n${N_SCAN}_*" --mc 10 --out "robustness_n${N_SCAN}" --workers "$W"
     $PY scripts/robustness.py --pattern "*_n${N_PROD}_*" --mc 10 --out "robustness_n${N_PROD}" --workers "$W_PROD"
     ;;
 8)  # SVD jakobianu w P* i w rozwiązaniach bez regularyzacji
@@ -100,6 +100,18 @@ case "$1" in
              results/opt/step_none_full_n${N_SCAN}_bdf2N500_lbfgsb_disc.npz; do
         [ -f "$f" ] && $PY scripts/jacobian_svd.py --result "$f" --workers "$W"
     done
+    ;;
+10) # uzupełnienie (5.12): (a) inne realizacje szumu 1% (ziarna 2-5), (b) inne poziomy szumu (0.5%, 2%)
+    $PY scripts/run_opt.py --case smooth,step --reg none,H1,TV --gamma 1e-6,1e-5 --n "$N_SCAN" $SCAN \
+        --n-data 18 --noise 0.01 --seed 2,3,4,5 --maxiter "$MAXIT_SCAN" --workers "$W" --resume
+    $PY scripts/run_opt.py --case smooth,step --reg none,H1,TV --gamma 1e-6,1e-5,1e-4,1e-3 \
+        --n "$N_SCAN" $SCAN --n-data 18 --noise 0.005,0.02 --maxiter "$MAXIT_SCAN" --workers "$W" --resume
+    ;;
+11) # uzupełnienie po recenzji (7.12.2026): tablica 3, §4.1, §4.4, §5.6 + rys. 7 z danych lokalnych
+    mkdir -p results/figs
+    $PY scripts/aux_checks.py steady pwc_best theta gc_dt
+    $PY scripts/fig_param_svd.py --res results/opt --svd results/svd --outdir results/figs \
+        --flux results/targets/Q_step_n${N_SCAN}_T100_N500_bdf2_poiseuille.npz
     ;;
 9)  # zestawienia i wykresy
     $PY scripts/summarize.py --pattern "*_n${N_SCAN}_*"

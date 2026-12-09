@@ -46,17 +46,12 @@ def load_P(path):
 
 
 def setup():
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    plt.rcParams.update({"font.family": "serif", "mathtext.fontset": "cm", "font.size": 8.5,
-                         "axes.linewidth": 0.6, "lines.linewidth": 1.1, "lines.markersize": 3.5,
-                         "legend.fontsize": 7.5, "legend.frameon": False})
-    return plt
+    from hmix import figstyle as fs
+    return fs.setup()
 
 
 def label(ax, s):
-    ax.set_title(s, loc="left", fontsize=8.5, pad=3)
+    ax.set_title(s, loc="left", pad=3)
 
 
 def plain_log_y(ax):
@@ -68,18 +63,19 @@ def plain_log_y(ax):
 
 def fig_regularisation(res, n, out):
     plt = setup()
-    fig, ax = plt.subplots(2, 3, figsize=(6.5, 4.3))
+    from hmix import figstyle as fs
+    fig, ax = fs.figure(3, 2, height_per_row=1.9)
     for i, case in enumerate(("smooth", "step")):
         data = collect(res, case, n)
         none = data["none"][0][1]
-        a = ax[i, 0]
+        a = ax[0, i]
         for r in REGS:
             g = [x[0] for x in data[r]]
             e = [100 * x[1]["P_err_rel_L2"] for x in data[r]]
             a.loglog(g, e, marker=MRK[r], color=COL[r], label=r)
         a.axhline(100 * none["P_err_rel_L2"], color="k", ls="--", lw=0.8, label="none")
         a.set_xlabel(r"$\gamma$"); a.set_ylabel(r"$\|P-P_\ast\|/\|P_\ast\|$ [%]")
-        a = ax[i, 1]
+        a = ax[1, i]
         for r in REGS:
             J = [x[1]["Jrel"] for x in data[r]]
             tv = [x[1]["rough"]["TV"] for x in data[r]]
@@ -87,8 +83,8 @@ def fig_regularisation(res, n, out):
         a.semilogx([none["Jrel"]], [none["rough"]["TV"]], "k*", ms=6, label="none")
         a.axhline(TV_true(case), color="0.5", lw=0.7, ls=":")
         a.set_xlabel(r"$J/J_0$"); a.set_ylabel(r"$\mathrm{TV}(P)$")
-        plain_log_y(ax[i, 0])
-        a = ax[i, 2]
+        plain_log_y(ax[0, i])
+        a = ax[2, i]
         t, P0, _ = load_P(data["none"][0][2])
         a.plot(t, P0 - PSTAR[case](t), color="k", lw=0.7)
         rb = BEST[case]
@@ -98,12 +94,10 @@ def fig_regularisation(res, n, out):
         a.text(0.97, 0.06, rf"{rb}, $\gamma=10^{{{int(round(np.log10(g)))}}}$", color=COL[rb],
                transform=a.transAxes, ha="right")
         a.set_xlim(0, 100); a.set_xlabel(r"$t$"); a.set_ylabel(r"$P(t)-P_\ast(t)$")
-        for k, x in enumerate(ax[i]):
-            x.grid(alpha=0.3, lw=0.4)
-            label(x, "(%s) %s" % ("abcdef"[3 * i + k], "smooth" if case == "smooth" else "discontinuous"))
+        for k, x in enumerate(ax[:, i]):
+            label(x, "(%s) %s" % ("abcdef"[2 * k + i], fs.CASE_TITLE[case]))
     h, l = ax[0, 0].get_legend_handles_labels()
-    fig.legend(h, l, loc="upper center", ncol=4)
-    fig.tight_layout(pad=0.3, h_pad=0.8, w_pad=0.8, rect=(0, 0, 1, 0.94))
+    fig.legend(h, l, loc="outside upper center", ncol=4)
     fig.savefig(out)
 
 
@@ -114,7 +108,8 @@ def TV_true(case):
 
 def fig_noise(res, n, nd, out, gsel=1e-5):
     plt = setup()
-    fig, ax = plt.subplots(2, 3, figsize=(6.5, 4.3))
+    from hmix import figstyle as fs
+    fig, ax = fs.figure(3, 2, height_per_row=1.9)
     report = {}
     for i, case in enumerate(("smooth", "step")):
         clean = collect(res, case, n, nd, 0.0)
@@ -126,7 +121,7 @@ def fig_noise(res, n, nd, out, gsel=1e-5):
         dt = float(dn["t"][1] - dn["t"][0])
         delta2 = 0.5 * dt * np.sum((dn["Q"] - dc["Q"]) ** 2) / J0
         rep = report.setdefault(case, {"delta2": delta2})
-        a, b = ax[i, 0], ax[i, 1]
+        a, b = ax[0, i], ax[1, i]
         for r in ("H1", "TV"):
             for dat, ls, mfc, tag in ((noisy, "-", None, "1%"), (clean, ":", "none", "0%")):
                 g = [x[0] for x in dat[r]]
@@ -151,10 +146,10 @@ def fig_noise(res, n, nd, out, gsel=1e-5):
         b.axhline(1e3 * nn["Jrel"], color="k", ls="--", lw=0.8)
         b.set_xlabel(r"$\gamma$"); b.set_ylabel(r"$10^3\,J/J_0$")
         plain_log_y(a)
-        c = ax[i, 2]
+        c = ax[2, i]
         t, Pn, _ = load_P(noisy["none"][0][2])
         c.plot(t, Pn, color="k", lw=0.5)
-        c.plot(t, PSTAR[case](t), color="0.55", lw=2.0, label=r"$P_\ast$")
+        c.plot(t, PSTAR[case](t), label=r"$P_\ast$", **fs.PSTAR_STYLE)
         rb = BEST[case]
         g, j, p = min(noisy[rb], key=lambda x: abs(np.log(x[0] / gsel)))
         t, Pr, _ = load_P(p)
@@ -162,13 +157,11 @@ def fig_noise(res, n, nd, out, gsel=1e-5):
         c.text(0.04, 0.92, rf"{rb}, $\gamma=10^{{{int(round(np.log10(g)))}}}$", color=COL[rb],
                transform=c.transAxes, ha="left", va="top")
         c.set_xlim(0, 100); c.set_xlabel(r"$t$"); c.set_ylabel(r"$P(t)$")
-        for k, x in enumerate(ax[i]):
-            x.grid(alpha=0.3, lw=0.4)
-            label(x, "(%s) %s" % ("abcdef"[3 * i + k], "smooth" if case == "smooth" else "discontinuous"))
+        for k, x in enumerate(ax[:, i]):
+            label(x, "(%s) %s" % ("abcdef"[2 * k + i], fs.CASE_TITLE[case]))
     h, l = ax[0, 0].get_legend_handles_labels()
-    h2, l2 = ax[0, 2].get_legend_handles_labels()
-    fig.legend(h + h2, l + l2, loc="upper center", ncol=6)
-    fig.tight_layout(pad=0.3, h_pad=0.8, w_pad=0.8, rect=(0, 0, 1, 0.94))
+    h2, l2 = ax[2, 0].get_legend_handles_labels()
+    fig.legend(h + h2, l + l2, loc="outside upper center", ncol=4)
     fig.savefig(out)
     return report
 

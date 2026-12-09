@@ -11,3 +11,5 @@ results/
 
 # artefakty Windows (kopiowanie z /mnt/c)
 *:Zone.Identifier
+*:Zone.Identifier
+*.log

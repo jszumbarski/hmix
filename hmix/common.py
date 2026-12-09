@@ -73,6 +73,7 @@ def physical_cores():
     try:
         cores = set()
         phys = core = None
+        sib = ncc = None
         with open("/proc/cpuinfo") as fh:
             for line in fh:
                 if line.startswith("physical id"):
@@ -80,8 +81,16 @@ def physical_cores():
                 elif line.startswith("core id"):
                     core = line.split(":")[1].strip()
                     cores.add((phys, core))
-        if cores:
-            return len(cores)
+                elif line.startswith("siblings"):
+                    sib = int(line.split(":")[1])
+                elif line.startswith("cpu cores"):
+                    ncc = int(line.split(":")[1])
+        n = len(cores)
+        # WSL2 potrafi podawać różne 'core id' dla wątków SMT; 'siblings'/'cpu cores' to korygują
+        if sib and ncc and sib > ncc:
+            n = min(n or 10**6, max(1, (os.cpu_count() or 2) * ncc // sib))
+        if n:
+            return n
     except Exception:
         pass
     return max(1, (os.cpu_count() or 2) // 2)

@@ -23,16 +23,23 @@ def main():
     ap.add_argument("--N", type=int, default=1000)
     ap.add_argument("--scheme", default="bdf2")
     ap.add_argument("--out", default="fig_targets.pdf")
+    ap.add_argument("--res", default=None,
+                    help="katalog results/opt: Q wzięte z gotowych wyników (bez liczenia od nowa)")
     a = ap.parse_args()
-    jobs = [dict(case=c, n=a.n, N=a.N, scheme=a.scheme) for c in ("smooth", "step")]
-    res = {c: (t, P, Q) for c, t, P, Q in run_parallel(one, jobs, 2)}
+    if a.res:
+        from hmix.controls import P_smooth, P_step
+        res = {}
+        for c, Pf in (("smooth", P_smooth), ("step", P_step)):
+            d = np.load(os.path.join(a.res, f"{c}_none_full_n{a.n}_{a.scheme}N{a.N}_lbfgsb_disc.npz"))
+            res[c] = (d["t"], Pf(d["t"]), d["Q"])
+    else:
+        jobs = [dict(case=c, n=a.n, N=a.N, scheme=a.scheme) for c in ("smooth", "step")]
+        res = {c: (t, P, Q) for c, t, P, Q in run_parallel(one, jobs, 2)}
 
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    plt.rcParams.update({"font.family": "serif", "mathtext.fontset": "cm", "font.size": 9,
-                         "axes.linewidth": 0.6, "lines.linewidth": 1.2})
-    fig, ax = plt.subplots(1, 2, figsize=(6.3, 2.6))
+    from hmix import figstyle as fs
+    plt = fs.setup()
+    fig, ax2 = fs.figure(2, 1, height_per_row=1.6)
+    ax = ax2[:, 0]
     sty = {"smooth": dict(color="C0", ls="-", label="smooth"),
            "step": dict(color="C3", ls="--", label="discontinuous")}
     for c in ("smooth", "step"):
@@ -41,12 +48,10 @@ def main():
         ax[0].plot(tt, np.concatenate([[0.0], P]), **sty[c])
         ax[1].plot(tt, np.concatenate([[0.0], Q]), **sty[c])
     ax[0].set_ylabel(r"$P_\ast(t)$"); ax[1].set_ylabel(r"$F(t)$")
-    for x, lab in zip(ax, ("(a)", "(b)")):
-        x.set_xlabel(r"$t$"); x.set_xlim(0, 100); x.grid(alpha=0.3, lw=0.4)
-        x.text(0.02, 0.93, lab, transform=x.transAxes, va="top")
-    h, l = ax[0].get_legend_handles_labels()
-    fig.legend(h, l, frameon=False, loc="upper center", ncol=2)
-    fig.tight_layout(pad=0.3, w_pad=1.5, rect=(0, 0, 1, 0.9))
+    for k, (x, lab) in enumerate(zip(ax, ("control pressure at $S_3$", "scalar flux at $S_4$"))):
+        x.set_xlabel(r"$t$"); x.set_xlim(0, 100)
+        fs.panel_title(x, k, lab)
+    ax[0].legend(loc="upper right")
     fig.savefig(a.out)
     for c in ("smooth", "step"):
         t, P, Q = res[c]
